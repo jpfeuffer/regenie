@@ -40,18 +40,6 @@
 
 namespace fs = std::filesystem;
 
-// Sequential variant iteration. Implemented in bgen-limix's src/variant.c and
-// exported, but not yet declared in its installed headers.
-extern "C" {
-  struct bgen_variant* bgen_variant_begin(struct bgen_file*, int* error);
-  struct bgen_variant* bgen_variant_next(struct bgen_file*, int* error);
-  void bgen_variant_destroy(struct bgen_variant const*);
-  // Also internal-only: gives us the stream a .bgi record offset is seeked on,
-  // so a row read from .bgi can be resolved the same way bgen_variant_next
-  // resolves one read sequentially.
-  stream_handle* bgen_file_stream(struct bgen_file const*);
-}
-
 std::string bgen_metafile_path(std::string const& bgen_file){
   return bgen_file + ".metafile";
 }

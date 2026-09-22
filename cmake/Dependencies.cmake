@@ -112,8 +112,11 @@ endif()
 # metafile format, which needs neither zstd nor SQLite from regenie; SQLite is
 # pulled in separately, only for WITH_BGI, to read (not write) the legacy .bgi
 # format that older pipelines already have lying around.
+#
+# 4.11.0 is required for bgen_variant_begin/next/destroy and bgen_file_stream
+# to be public API (bgen/variant.h, bgen/file.h) instead of internal-only.
 
-find_package(bgen 4.7.0 CONFIG REQUIRED)
+find_package(bgen 4.11.0 CONFIG REQUIRED)
 
 set(REGENIE_HAVE_S3 OFF)
 if(WITH_S3)

@@ -18,12 +18,6 @@
 #include <string>
 #include <vector>
 
-extern "C" {
-struct bgen_variant* bgen_variant_begin(struct bgen_file*, int*);
-struct bgen_variant* bgen_variant_next(struct bgen_file*, int*);
-void bgen_variant_destroy(struct bgen_variant const*);
-}
-
 typedef unsigned char uchar;
 
 static double now_s() {

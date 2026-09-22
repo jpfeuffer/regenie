@@ -43,7 +43,7 @@ jobs:
         shell: bash -el {0}
 
     env:
-      BGEN_TAG: v4.10.1
+      BGEN_TAG: v4.11.0
       MINIO_PORT: 19000
       BUCKET: regenie-test
 
@@ -79,7 +79,9 @@ jobs:
       # BGEN::s3. conda-forge's bgen is still on the older 4.1.x line. >= 4.9
       # drops its athr (progress-bar) dependency entirely, which used to need
       # -DBGEN_USE_SYSTEM_ATHR=OFF here since athr was never in create-args
-      # above and conda-forge's copy also hardcoded an Xcode SDK path.
+      # above and conda-forge's copy also hardcoded an Xcode SDK path. >= 4.11
+      # is needed for bgen_variant_begin/next/destroy and bgen_file_stream to
+      # be public API instead of internal-only.
       - name: Show compiler environment (Windows diagnostics)
         if: runner.os == 'Windows'
         run: |
