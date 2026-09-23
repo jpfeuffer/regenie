@@ -49,9 +49,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)  # Ensures -std=c++17
 ######################################
 ######## options
 
-# Remote input (s3:// and http(s)://) through BGEN::s3; curl-based SigV4.
-option(WITH_S3 "Enable reading s3:// and http(s):// inputs" ON)
-
 # Reads bgenix-generated .bgi index files, for compatibility with pipelines
 # that already have one. bgen-limix's own metafile is preferred whenever both
 # exist, and is what regenie itself creates; this only reads .bgi, never
@@ -128,7 +125,6 @@ target_include_directories(regenie PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_definitions(regenie PRIVATE
   VERSION_NUMBER="${RG_VERSION}"
   $<$<BOOL:${HAS_BOOST_IOSTREAM}>:HAS_BOOST_IOSTREAM>
-  $<$<BOOL:${REGENIE_HAVE_S3}>:WITH_S3>
   $<$<BOOL:${REGENIE_HAVE_BGI}>:WITH_BGI>
   $<$<BOOL:${REGENIE_HAVE_HTSLIB}>:WITH_HTSLIB>
   $<$<BOOL:${WITH_THREADSAFE_QF}>:WITH_THREADSAFE_QF>
@@ -166,11 +162,7 @@ target_include_directories(regenie PRIVATE
   ${EXTERN_LIBS_PATH}/
   ${EXTERN_LIBS_PATH}/mvtnorm/)
 
-target_link_libraries(regenie PRIVATE BGEN::bgen)
-
-if(REGENIE_HAVE_S3)
-  target_link_libraries(regenie PRIVATE BGEN::s3)
-endif()
+target_link_libraries(regenie PRIVATE BGEN::bgen BGEN::s3)
 
 if(REGENIE_HAVE_BGI)
   target_link_libraries(regenie PRIVATE SQLite::SQLite3)

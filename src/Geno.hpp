@@ -187,7 +187,7 @@ void parseSnpfromBed(const int&,const int&,const std::vector<uchar>&,struct para
 void readChunkFromPGENFileToG(std::vector<uint64> const&,const int&,struct param const*,struct filter const*,Eigen::Ref<Eigen::MatrixXd>,PgenReader&,const Eigen::Ref<const MatrixXb>&,const Eigen::Ref<const Eigen::MatrixXd>&,std::vector<snp> const&,std::vector<variant_block>&);
 
 void skip_snps(uint64 const&,struct param const*,struct in_files*,struct geno_block*);
-void jumpto_bed(uint64 const&,uint64 const&,std::ifstream&);
+void jumpto_bed(uint64 const&,uint64 const&,stream_handle*);
 void buildLookupTable(std::vector<Eigen::ArrayXd>&);
 void prep_snp_stats(variant_block*,struct param const*);
 void initialize_thread_data(std::vector<data_thread>&,struct param const&);

@@ -124,8 +124,7 @@ jobs:
           cmake -S . -B build -G Ninja \
             "${extra_args[@]}" \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" \
-            -DWITH_S3=ON
+            -DCMAKE_PREFIX_PATH="$CONDA_PREFIX"
           cmake --build build
 
       - name: Confirm S3 support is compiled in

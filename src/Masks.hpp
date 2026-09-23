@@ -109,7 +109,7 @@ class GenoMask {
 
 };
 
-Eigen::ArrayXi check_lovo_snplist(const Eigen::Ref<const Eigen::ArrayXi>&,std::vector<uint64> const&,std::vector<snp> const&,std::string const&);
+Eigen::ArrayXi check_lovo_snplist(const Eigen::Ref<const Eigen::ArrayXi>&,std::vector<uint64> const&,std::vector<snp> const&,std::string const&,mstream&);
 Eigen::ArrayXi get_index_vec_loo(int const&,int const&);
 
 #endif

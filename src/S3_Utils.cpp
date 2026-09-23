@@ -30,20 +30,11 @@
 
 #include "S3_Utils.hpp"
 
-#ifdef WITH_S3
 #include "bgen/s3stream.hpp"
-#endif
 
 bool is_remote_path(std::string const& path) {
-#ifdef WITH_S3
   return s3stream_is_remote(path.c_str()) != 0;
-#else
-  return path.compare(0, 5, "s3://") == 0 || path.compare(0, 7, "http://") == 0 ||
-    path.compare(0, 8, "https://") == 0;
-#endif
 }
-
-#ifdef WITH_S3
 
 void remote_io_init() {
   if(s3stream_init() != 0)
@@ -58,5 +49,3 @@ std::unique_ptr<std::streambuf> open_remote_streambuf(std::string const& path) {
     throw "cannot read remote file : " + path + " (" + e.what() + ")";
   }
 }
-
-#endif // WITH_S3

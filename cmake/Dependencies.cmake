@@ -118,20 +118,16 @@ endif()
 
 find_package(bgen 4.11.0 CONFIG REQUIRED)
 
-set(REGENIE_HAVE_S3 OFF)
-if(WITH_S3)
-  if(TARGET BGEN::s3)
-    set(REGENIE_HAVE_S3 ON)
-    # pgenlib carries its own copy of the same curl-based reader.
-    find_package(CURL REQUIRED)
-    message(STATUS "regenie: remote input enabled (BGEN::s3)")
-  else()
-    message(WARNING
-      "WITH_S3=ON but the bgen package does not provide BGEN::s3; building "
-      "without remote input. Rebuild bgen-limix with BGEN_ENABLE_S3=ON, or "
-      "configure regenie with -DWITH_S3=OFF.")
-  endif()
+# Remote input (s3:// and http(s)://) is not optional: .bed reads go through
+# the same s3stream-backed streambuf as bgen and (soon) pgen, so every build
+# needs it available, not just ones that ask for it.
+if(NOT TARGET BGEN::s3)
+  message(FATAL_ERROR
+    "regenie requires bgen-limix built with BGEN_ENABLE_S3=ON -- remote "
+    "s3:// and http(s):// input support is not optional.")
 endif()
+# pgenlib carries its own copy of the same curl-based reader.
+find_package(CURL REQUIRED)
 
 set(REGENIE_HAVE_BGI OFF)
 if(WITH_BGI)

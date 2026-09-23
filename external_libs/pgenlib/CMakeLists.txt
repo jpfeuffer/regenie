@@ -22,14 +22,12 @@ target_compile_features(regenie_pgenlib PRIVATE cxx_std_17)
 # S3/HTTP input. s3stream is a private copy of the same curl+SigV4 reader that
 # bgen-limix carries: pgenlib stays independent of BGEN, so the sources are
 # duplicated rather than shared.
-if(REGENIE_HAVE_S3)
-  target_sources(regenie_pgenlib PRIVATE
-    plink2_s3.cc
-    s3stream/s3stream.cc
-    s3stream/s3stream_creds.cc
-    s3stream/s3stream_http.cc)
-  target_compile_definitions(regenie_pgenlib PRIVATE USE_S3 S3STREAM_ENABLE)
-  target_link_libraries(regenie_pgenlib PRIVATE CURL::libcurl)
-endif()
+target_sources(regenie_pgenlib PRIVATE
+  plink2_s3.cc
+  s3stream/s3stream.cc
+  s3stream/s3stream_creds.cc
+  s3stream/s3stream_http.cc)
+target_compile_definitions(regenie_pgenlib PRIVATE USE_S3 S3STREAM_ENABLE)
+target_link_libraries(regenie_pgenlib PRIVATE CURL::libcurl)
 
 set_target_properties(regenie_pgenlib PROPERTIES POSITION_INDEPENDENT_CODE ON)

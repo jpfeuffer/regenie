@@ -1377,7 +1377,7 @@ void GenoMask::closeFiles(){
 }
 
 // for LOVO
-ArrayXi check_lovo_snplist(const Ref<const ArrayXi>& indices, vector<uint64> const& offsets, vector<snp> const& snpinfo, string const& masks_loo_snpfile){
+ArrayXi check_lovo_snplist(const Ref<const ArrayXi>& indices, vector<uint64> const& offsets, vector<snp> const& snpinfo, string const& masks_loo_snpfile, mstream& sout){
 
   int bs = indices.size();
   ArrayXi lovo_masks;
@@ -1390,13 +1390,13 @@ ArrayXi check_lovo_snplist(const Ref<const ArrayXi>& indices, vector<uint64> con
   string line;
   map<string, bool> comp_lovo_mask;
   vector<int> lovo_masks_vec;
-  ifstream infile;
+  Files infile;
 
   // get list of all variants for which to compute lovo mask
-  infile.open(masks_loo_snpfile);
-  while(getline(infile, line))
+  infile.openForRead(masks_loo_snpfile, sout);
+  while(infile.readLine(line))
     comp_lovo_mask[ line ] = true;
-  infile.close();
+  infile.closeFile();
 
   if(comp_lovo_mask.size() == 0)
     throw "no variants were specified in the '--lovo-snplist' file.";

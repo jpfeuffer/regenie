@@ -32,10 +32,7 @@
 #include <string>
 
 // Check if a path names a remote object ("s3://", "http://" or "https://").
-// Always available, so builds without S3 can report why the path was rejected.
 bool is_remote_path(std::string const& path);
-
-#ifdef WITH_S3
 
 // Initialize libcurl. Call once at program start, before any thread that may
 // open a remote file is spawned.
@@ -45,7 +42,5 @@ void remote_io_init();
 // as the buffer is consumed, so no temporary file is staged and opening a
 // multi-gigabyte object costs one small request.
 std::unique_ptr<std::streambuf> open_remote_streambuf(std::string const& path);
-
-#endif // WITH_S3
 
 #endif // S3_UTILS_H

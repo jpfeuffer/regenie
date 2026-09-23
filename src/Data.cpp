@@ -823,15 +823,15 @@ void Data::prep_parallel_l0(){
   int tmpi;
   string line, fin = files.split_file; // master file
   std::vector< string > tmp_str_vec ;
-  ifstream infile;
+  Files myfile;
 
   // print info
   sout << " * running jobs in parallel (job #" << params.job_num << ")\n";
 
-  openStream(&infile, fin, ios::in, sout);
+  myfile.openForRead(fin, sout);
 
   // check header
-  if(!getline(infile, line))
+  if(!myfile.readLine(line))
     throw "cannot read header line in master file."; 
 
   if( (sscanf( line.c_str(), "%d %d", &params.parallel_nGeno, &tmpi ) != 2) || (tmpi != params.block_size) )
@@ -839,14 +839,15 @@ void Data::prep_parallel_l0(){
 
   // skip to line job_num
   int nskip=1;
-  while( (nskip++ < params.job_num) && !infile.eof() )
-    infile.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+  bool has_line = true;
+  while( (nskip++ < params.job_num) && has_line )
+    has_line = myfile.readLine(line);
 
-  if( (--nskip != params.job_num) || infile.eof() )
+  if( (--nskip != params.job_num) || !has_line )
     throw "could not read line " + to_string( params.job_num+1 ) + " (check number of lines in file).";
   
   // read in line
-  getline(infile, line);
+  myfile.readLine(line);
   char tmp_chr[MAXFILELEN];
 
   if( sscanf( line.c_str(), "%s %d %d", tmp_chr, &params.parallel_nBlocks, &params.parallel_nSnps ) != 3 )
@@ -856,7 +857,7 @@ void Data::prep_parallel_l0(){
   files.file_snps_include.resize(1);
   files.file_snps_include[0] = files.loco_tmp_prefix + ".snplist";
 
-  infile.close();
+  myfile.closeFile();
   //cerr << files.loco_tmp_prefix << " " << params.parallel_nBlocks << " " << params.parallel_nSnps << endl;
 
 }
@@ -869,18 +870,18 @@ void Data::prep_parallel_l1(){
   string line;
   string fin = files.split_file; // master file
   std::vector< string > tmp_str_vec ;
-  ifstream infile;
+  Files myfile;
 
-  openStream(&infile, fin, ios::in, sout);
+  myfile.openForRead(fin, sout);
 
   // check header
-  if(!getline(infile, line))
+  if(!myfile.readLine(line))
     throw "cannot read header line in master file."; 
   if( (sscanf( line.c_str(), "%d %d", &params.parallel_nGeno, &nb ) != 2) || (nb != params.block_size) )
     throw "invalid header line in master file."; 
 
   nblocks = 0, nsnps = 0, lineread=0;
-  while( getline(infile, line) ){
+  while( myfile.readLine(line) ){
 
     char tmp_chr[MAXFILELEN];
     if( sscanf( line.c_str(), "%s %d %d", tmp_chr, &nb, &ns ) != 3 )
@@ -906,7 +907,7 @@ void Data::prep_parallel_l1(){
   params.job_num = lineread;
   sout << " * using results from running " << params.job_num << " parallel jobs at level 0\n";
 
-  infile.close();
+  myfile.closeFile();
 
 }
 
@@ -2977,9 +2978,9 @@ void Data::readChunk(vector<uint64>& indices, int const& chrom, vector< vector <
     snp_data_blocks.resize( n_snps );
     for(int isnp = 0; isnp < n_snps; isnp++) {
 
-      jumpto_bed( snpinfo[ indices[isnp] ].offset, files.bed_block_size, files.geno_ifstream);
+      jumpto_bed( snpinfo[ indices[isnp] ].offset, files.bed_block_size, files.bed_handle);
       snp_data_blocks[isnp].resize(files.bed_block_size);
-      files.geno_ifstream.read( reinterpret_cast<char *> (&snp_data_blocks[isnp][0]), files.bed_block_size);
+      stream_handle_read(files.bed_handle, &snp_data_blocks[isnp][0], files.bed_block_size);
 
     }
   }
@@ -3171,7 +3172,7 @@ void Data::getMask_loo(int const& chrom, int const& varset, vector< vector < uch
 
   // generate LOVO masks in chunks
   bool last_chunk = false;
-  ArrayXi lovo_masks_indices = check_lovo_snplist(col_indices_lovo_mask, orig_indices, snpinfo, params.masks_loo_snpfile); // if computing a subset of the lovo masks
+  ArrayXi lovo_masks_indices = check_lovo_snplist(col_indices_lovo_mask, orig_indices, snpinfo, params.masks_loo_snpfile, sout); // if computing a subset of the lovo masks
   int neff_lovo = lovo_masks_indices.size(), nchunks, bsize, nvar_read = 0; // default number of SNPs to read at a time
   bsize = min(neff_lovo, 128);
   nchunks = ceil( neff_lovo * 1.0 / bsize );

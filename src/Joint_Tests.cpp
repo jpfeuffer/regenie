@@ -112,7 +112,7 @@ bool JTests::get_test_info(const struct param* params, string const& test_string
   apply_single_p = params->apply_gene_pval_strategy;
 
   if(apply_single_p) {
-    check_class_genep(params->genep_mask_sets_file, params->mask_map);
+    check_class_genep(params->genep_mask_sets_file, params->mask_map, sout);
     int nclass = genep_all_masks + gene_p_tests.size();
     if(nclass == 0) throw "No valid mask groups were specified for GENE_P strategy";
     else sout << " * number of mask groups run through gene-p strategy = " << nclass << "\n";
@@ -1081,7 +1081,7 @@ void JTests::get_variant_names(int const& chrom, int const& block, vector<snp> c
 
 }
 
-void JTests::check_class_genep(string const& mask_set_file, std::map<std::string, bool> const& mask_map){
+void JTests::check_class_genep(string const& mask_set_file, std::map<std::string, bool> const& mask_map, mstream& sout){
 
   if(mask_set_file == ""){
     vector<string> tmp_vec = {"M1"};//plof only
@@ -1096,16 +1096,16 @@ void JTests::check_class_genep(string const& mask_set_file, std::map<std::string
     genep_all_masks = false;
     string line;
     std::vector< string > tmp_str_vec;
-    ifstream mfile;
-    mfile.open( mask_set_file, ios::in );
+    Files mfile;
+    mfile.openForRead( mask_set_file, sout );
 
-    while( getline(mfile, line) ){
+    while( mfile.readLine(line) ){
       tmp_str_vec = string_split(line," \t");
       if(tmp_str_vec.size() < 2)
         throw "invalid line = '" + line + "'";
       add_class(tmp_str_vec[0], string_split(tmp_str_vec[1],","), mask_map);
     }
-    mfile.close();
+    mfile.closeFile();
     
   }
 

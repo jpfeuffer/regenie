@@ -80,7 +80,7 @@ class JTests {
     double get_me(const Eigen::Ref<const Eigen::MatrixXd>&);
 
     // final acat round
-    void check_class_genep(std::string const&,std::map<std::string,bool> const&);
+    void check_class_genep(std::string const&,std::map<std::string,bool> const&,mstream&);
     void add_class(std::string const&,std::vector<std::string> const&,std::map<std::string,bool> const&);
     void run_single_p_acat(int const&,const int&,const int&,int const&,const std::string&,std::vector<variant_block>&,std::map<std::string, double>&,struct geno_block const*,const Eigen::Ref<const Eigen::MatrixXd>&,const Eigen::Ref<const MatrixXb>&,std::vector<std::vector<std::string>>&,struct param const*);
     std::string print_gene_output(const std::string&,const std::string&,const int&,const int&,const int&,const std::string&,struct param const*);

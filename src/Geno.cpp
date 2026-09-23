@@ -548,10 +548,12 @@ void prep_bed(const uint32_t& nsamples, struct in_files* files, mstream& sout) {
 
   fname = files->bed_prefix + ".bed";
   sout << left << std::setw(20) << " * bed" << ": [" << fname << "]" << endl;
-  openStream(&files->geno_ifstream, fname, std::ios::in | std::ios::binary, sout);
+  files->bed_handle = stream_handle_open(fname.c_str());
+  if(files->bed_handle == nullptr)
+    throw "cannot open bed file : " + fname + " (" + s3stream_last_error() + ")";
 
   uchar header[3];
-  files->geno_ifstream.read( reinterpret_cast<char *> (&header[0]), 3);
+  stream_handle_read(files->bed_handle, &header[0], 3);
   if ( (header[0] != 0x6c) || (header[1] != 0x1b) || (header[2] != 0x01) ) 
     throw "incorrect magic number in bed file.";
 
@@ -1523,8 +1525,8 @@ void readChunkFromBedFileToG(const int& bs, const int& chrom, const uint32_t& sn
   // read in N/4 bytes from bed file for each snp
   for(int j = 0; j < bs; j++) {
     // set to correct position
-    jumpto_bed( snpinfo[snpcount + j].offset, files->bed_block_size, files->geno_ifstream);
-    files->geno_ifstream.read( reinterpret_cast<char *> (&files->bed_data_blocks[j][0]), files->bed_block_size);
+    jumpto_bed( snpinfo[snpcount + j].offset, files->bed_block_size, files->bed_handle);
+    stream_handle_read(files->bed_handle, &files->bed_data_blocks[j][0], files->bed_block_size);
   }
 
 #if defined(_OPENMP)
@@ -2488,15 +2490,15 @@ void skip_snps(uint64 const& offset, struct param const* params, struct in_files
 
   // set to new position based on offset
   if(params->file_type == "bed") 
-    jumpto_bed(offset, files->bed_block_size, files->geno_ifstream);
+    jumpto_bed(offset, files->bed_block_size, files->bed_handle);
   else if(params->file_type == "bgen") 
     gblock->bgen.jumpto(offset);
 
 }
 
 // jump to given snp index in bed file (+magic number)
-void jumpto_bed(uint64 const& offset, uint64 const& bed_block_size, std::ifstream& bed_ifstream){
-  bed_ifstream.seekg( 3 + offset * bed_block_size, ios_base::beg);
+void jumpto_bed(uint64 const& offset, uint64 const& bed_block_size, stream_handle* bed_handle){
+  stream_handle_seek(bed_handle, static_cast<int64_t>(3 + offset * bed_block_size), SEEK_SET);
 }
 
 // create table for all possible values in 1 PLINK byte
@@ -3673,8 +3675,8 @@ void read_snp_bed(uint64 const& offset, Ref<ArrayXd> Geno, Ref<ArrayXb> mask, co
   ArrayXd geno4; // genotype values for 4 samples at a time
 
   // set to correct position
-  jumpto_bed(offset, files->bed_block_size, files->geno_ifstream);
-  files->geno_ifstream.read( reinterpret_cast<char *> (&files->inbed[0]), files->bed_block_size);
+  jumpto_bed(offset, files->bed_block_size, files->bed_handle);
+  stream_handle_read(files->bed_handle, &files->inbed[0], files->bed_block_size);
 
   for (size_t byte_start = 0; byte_start < files->bed_block_size; byte_start++) {
 
@@ -4293,15 +4295,16 @@ void read_snps_bed(bool const& mean_impute, map<string, uint64>& snp_map, Ref<Ma
   double total, ns;
   std::map <std::string, uint64>::iterator itr;
   ArrayXd geno4; // genotype values for 4 samples at a time
-  ifstream bed_ifstream;
   vector<uchar> inbed;
 
   // open file and check header
   uchar header[3];
   string fname = bed_prefix + ".bed";
-  openStream(&bed_ifstream, fname, std::ios::in | std::ios::binary, sout);
-  bed_ifstream.read( reinterpret_cast<char *> (&header[0]), 3);
-  if ( (header[0] != 0x6c) || (header[1] != 0x1b) || (header[2] != 0x01) ) 
+  stream_handle* bed_handle = stream_handle_open(fname.c_str());
+  if(bed_handle == nullptr)
+    throw "cannot open bed file : " + fname + " (" + s3stream_last_error() + ")";
+  stream_handle_read(bed_handle, &header[0], 3);
+  if ( (header[0] != 0x6c) || (header[1] != 0x1b) || (header[2] != 0x01) )
     throw "incorrect magic number in bed file.";
   // size of genotype block [(n+3)/4 = ceil(n/4.0)]
   bed_block_size = (nmax+3)>>2;
@@ -4313,8 +4316,8 @@ void read_snps_bed(bool const& mean_impute, map<string, uint64>& snp_map, Ref<Ma
     MapArXd Geno (Gmat.col(count).data(), Gmat.rows(), 1);
 
     // set to correct position
-    jumpto_bed(itr->second, bed_block_size, bed_ifstream);
-    bed_ifstream.read( reinterpret_cast<char *> (&inbed[0]), bed_block_size);
+    stream_handle_seek(bed_handle, static_cast<int64_t>(3 + itr->second * bed_block_size), SEEK_SET);
+    stream_handle_read(bed_handle, &inbed[0], bed_block_size);
     total = 0, ns = 0;
 
     for (size_t byte_start = 0, i = 0; byte_start < bed_block_size; byte_start++) {
@@ -4341,5 +4344,7 @@ void read_snps_bed(bool const& mean_impute, map<string, uint64>& snp_map, Ref<Ma
     if(mean_impute) mean_impute_g(total/ns, Geno, mask);
 
   }
+
+  stream_handle_close(bed_handle);
 
 }

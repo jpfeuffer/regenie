@@ -56,15 +56,11 @@ void Files::openForRead(std::string const& filename, mstream& sout){
   read_mode = true;
 
   if(is_remote_path(filename)){
-#ifdef WITH_S3
     rbuf = open_remote_streambuf(filename);
     rfile.reset( new std::istream(rbuf.get()) );
     inptr = rfile.get();
     // require all gzipped file to end in .gz
     is_gz = (fs::path(filename).extension().string() == ".gz") && has_gzip_magic(*inptr);
-#else
-    throw "cannot read remote file if compilation is not done with S3 support : " + filename;
-#endif
   } else {
     is_gz = isGzipped(filename, true);
     std::ios_base::openmode mode = (is_gz ? std::ios_base::in | std::ios_base::binary : std::ios_base::in ); 

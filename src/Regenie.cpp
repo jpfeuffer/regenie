@@ -47,9 +47,7 @@
 #include "HLM.hpp"
 #include "Data.hpp"
 
-#ifdef WITH_S3
 #include "S3_Utils.hpp"
-#endif
 
 #include <boost/exception/all.hpp>
 #include <boost/math/special_functions/gamma.hpp>
@@ -67,10 +65,8 @@ MeasureTime::~MeasureTime(){ }
 
 int main( int argc, char** argv ) {
 
-#ifdef WITH_S3
   // pgenlib streams through the same s3stream instance, so this covers both
   remote_io_init();
-#endif
 
   Data data;
   read_params_and_check(argc, argv, &data.params, &data.files, &data.in_filters, &data.runtime, data.sout);
