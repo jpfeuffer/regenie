@@ -147,6 +147,7 @@ target_link_libraries(regenie PRIVATE
   LBFGSpp::LBFGSpp
   Boost::headers
   ZLIB::ZLIB
+  ${REGENIE_ZSTD_TARGET}
   Threads::Threads)
 
 if(OpenMP_CXX_FOUND)

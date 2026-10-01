@@ -113,6 +113,15 @@ endif()
 find_package(ZLIB REQUIRED)
 find_package(Threads REQUIRED)
 
+# Geno.cpp decompresses zstd-compressed BGEN blocks itself (ZSTD_decompress),
+# so zstd is a direct dependency, not something to inherit from BGEN::bgen.
+find_package(zstd CONFIG REQUIRED)
+if(TARGET zstd::libzstd_shared)
+  set(REGENIE_ZSTD_TARGET zstd::libzstd_shared)
+else()
+  set(REGENIE_ZSTD_TARGET zstd::libzstd_static)
+endif()
+
 # Use whatever OpenMP the toolchain/prefix provides first (GCC's libgomp,
 # conda's llvm-openmp, ...). Only if that fails on macOS, where Apple Clang
 # ships without libomp, fall back to a Homebrew libomp -- unless the caller
@@ -144,7 +153,7 @@ endif()
 ######################################
 # BGEN reader and remote input, both from jpfeuffer/bgen-limix.
 #
-# BGEN::bgen resolves its own zlib-ng/zstd dependencies, and BGEN::s3 does
+# BGEN::bgen keeps its zlib-ng/zstd dependencies private, and BGEN::s3 does
 # curl-based SigV4. Variant metadata itself comes from bgen-limix's own
 # metafile format, which needs neither zstd nor SQLite from regenie; SQLite is
 # pulled in separately, only for WITH_BGI, to read (not write) the legacy .bgi
