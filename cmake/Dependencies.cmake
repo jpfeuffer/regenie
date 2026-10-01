@@ -61,12 +61,22 @@ if(NOT cxxopts_FOUND)
     https://github.com/jarro2783/cxxopts.git v3.2.0 include)
 endif()
 
-# LBFGSpp ships no CMake package in any distribution, so this one is normally
-# fetched. Headers live at <root>/include/{LBFGS.h,LBFGSpp/*}.
+# LBFGSpp's own `cmake --install` (as shipped by e.g. conda-forge) exports a
+# package named `lbfgspp` with an un-namespaced `lbfgspp` target; accept that
+# as well as a `LBFGSpp` package. Otherwise fetch the headers, which live at
+# <root>/include/{LBFGS.h,LBFGSpp/*}.
 find_package(LBFGSpp CONFIG QUIET)
 if(NOT LBFGSpp_FOUND)
-  _regenie_fetch_headers(LBFGSpp LBFGSpp::LBFGSpp
-    https://github.com/yixuan/LBFGSpp.git v0.4.0 include)
+  find_package(lbfgspp CONFIG QUIET)
+endif()
+if(NOT TARGET LBFGSpp::LBFGSpp)
+  if(TARGET lbfgspp)
+    add_library(LBFGSpp::LBFGSpp INTERFACE IMPORTED GLOBAL)
+    target_link_libraries(LBFGSpp::LBFGSpp INTERFACE lbfgspp)
+  else()
+    _regenie_fetch_headers(LBFGSpp LBFGSpp::LBFGSpp
+      https://github.com/yixuan/LBFGSpp.git v0.4.0 include)
+  endif()
 endif()
 
 ######################################
@@ -76,7 +86,26 @@ endif()
 # Windows link failures (DLL import-lib naming/availability for Boost's
 # compiled filesystem library) that came with it.
 
-find_package(Boost 1.71 REQUIRED)
+find_package(Boost 1.71 CONFIG QUIET)
+if(NOT TARGET Boost::headers)
+  # Header-only Boost installs (e.g. conda-forge's libboost-headers) ship no
+  # BoostConfig.cmake, and CMake >= 3.30 dropped the FindBoost module. Only
+  # headers are needed, so locate them directly.
+  find_path(Boost_INCLUDE_DIR boost/version.hpp)
+  if(NOT Boost_INCLUDE_DIR)
+    message(FATAL_ERROR "regenie: Boost >= 1.71 headers not found")
+  endif()
+  file(STRINGS "${Boost_INCLUDE_DIR}/boost/version.hpp" _boost_ver
+    REGEX "^#define BOOST_VERSION [0-9]+")
+  string(REGEX REPLACE "^#define BOOST_VERSION ([0-9]+).*" "\\1" _boost_ver "${_boost_ver}")
+  if(_boost_ver LESS 107100)
+    message(FATAL_ERROR "regenie: Boost >= 1.71 required, found ${_boost_ver} in ${Boost_INCLUDE_DIR}")
+  endif()
+  add_library(Boost::headers INTERFACE IMPORTED GLOBAL)
+  set_target_properties(Boost::headers PROPERTIES
+    INTERFACE_INCLUDE_DIRECTORIES "${Boost_INCLUDE_DIR}")
+  message(STATUS "regenie: using header-only Boost ${_boost_ver} from ${Boost_INCLUDE_DIR}")
+endif()
 
 ######################################
 # Compression and threading
@@ -84,22 +113,30 @@ find_package(Boost 1.71 REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(Threads REQUIRED)
 
-# Apple Clang ships without libomp; point CMake at the homebrew copy so the
-# find_package below succeeds on macOS the same way it does on Linux.
-if(APPLE AND NOT DEFINED OpenMP_CXX_FLAGS)
+# Use whatever OpenMP the toolchain/prefix provides first (GCC's libgomp,
+# conda's llvm-openmp, ...). Only if that fails on macOS, where Apple Clang
+# ships without libomp, fall back to a Homebrew libomp -- unless the caller
+# configured OpenMP explicitly.
+if(DEFINED OpenMP_CXX_FLAGS)
+  set(_regenie_omp_user_set TRUE)
+endif()
+find_package(OpenMP COMPONENTS CXX)
+if(NOT OpenMP_CXX_FOUND AND APPLE AND NOT _regenie_omp_user_set)
   find_program(_brew brew)
   if(_brew)
     execute_process(COMMAND ${_brew} --prefix libomp
       OUTPUT_VARIABLE _libomp_prefix OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
   endif()
   if(_libomp_prefix AND EXISTS "${_libomp_prefix}/include/omp.h")
+    message(STATUS "regenie: using Homebrew libomp from ${_libomp_prefix}")
+    unset(OpenMP_CXX_FLAGS CACHE)
     set(OpenMP_CXX_FLAGS     "-Xpreprocessor -fopenmp -I${_libomp_prefix}/include")
     set(OpenMP_CXX_LIB_NAMES "omp")
     set(OpenMP_omp_LIBRARY   "${_libomp_prefix}/lib/libomp.dylib")
+    find_package(OpenMP COMPONENTS CXX)
   endif()
 endif()
 
-find_package(OpenMP COMPONENTS CXX)
 if(NOT OpenMP_CXX_FOUND)
   message(WARNING "regenie: OpenMP not found -- building single-threaded")
 endif()
@@ -170,8 +207,8 @@ endif()
 # BLAS / LAPACK backend for Eigen. Optional: without one, Eigen uses its own
 # kernels, which is the default and is fine.
 
-set(REGENIE_BLAS_BACKEND "none" CACHE STRING "BLAS backend: none, mkl or openblas")
-set_property(CACHE REGENIE_BLAS_BACKEND PROPERTY STRINGS none mkl openblas)
+set(REGENIE_BLAS_BACKEND "none" CACHE STRING "BLAS backend: none, generic, mkl or openblas")
+set_property(CACHE REGENIE_BLAS_BACKEND PROPERTY STRINGS none generic mkl openblas)
 
 # Preserve the historical environment-variable spellings.
 if(REGENIE_BLAS_BACKEND STREQUAL "none")
@@ -185,10 +222,24 @@ endif()
 if(REGENIE_BLAS_BACKEND STREQUAL "mkl")
   find_package(MKL CONFIG REQUIRED)
   message(STATUS "regenie: BLAS backend = Intel MKL")
-elseif(REGENIE_BLAS_BACKEND STREQUAL "openblas")
-  set(BLA_VENDOR OpenBLAS)
+elseif(REGENIE_BLAS_BACKEND MATCHES "^(openblas|generic)$")
+  # "generic" links the reference-interface libblas/liblapack/liblapacke
+  # (e.g. conda-forge's switchable BLAS metapackages, or a distro's
+  # alternatives), so the implementation can be swapped at install time;
+  # "openblas" insists on OpenBLAS. Both only need the standard BLAS + LAPACKE
+  # symbols that Eigen's bindings call. -DBLA_VENDOR=... still overrides.
+  if(NOT DEFINED BLA_VENDOR)
+    if(REGENIE_BLAS_BACKEND STREQUAL "openblas")
+      set(BLA_VENDOR OpenBLAS)
+    else()
+      set(BLA_VENDOR Generic)
+    endif()
+  endif()
   find_package(BLAS REQUIRED)
   find_package(LAPACK REQUIRED)
-  find_library(LAPACKE_LIBRARY NAMES lapacke REQUIRED)
-  message(STATUS "regenie: BLAS backend = OpenBLAS")
+  find_library(LAPACKE_LIBRARY NAMES lapacke openblas REQUIRED)
+  find_path(LAPACKE_INCLUDE_DIR lapacke.h PATH_SUFFIXES openblas REQUIRED)
+  message(STATUS "regenie: BLAS backend = ${REGENIE_BLAS_BACKEND} (${BLAS_LIBRARIES})")
+elseif(NOT REGENIE_BLAS_BACKEND STREQUAL "none")
+  message(FATAL_ERROR "regenie: unknown REGENIE_BLAS_BACKEND '${REGENIE_BLAS_BACKEND}'")
 endif()

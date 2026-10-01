@@ -49,7 +49,7 @@
 #include <bgen/s3stream.h>
 
 // if using external LAPACK routines
-#ifdef WITH_OPENBLAS
+#if defined(WITH_LAPACKE) || defined(WITH_OPENBLAS)
 // fix conflict between complex and older boost versions
 #include <complex>
 #define lapack_complex_float std::complex<float>

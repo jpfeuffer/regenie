@@ -142,6 +142,8 @@ void print_header(std::ostream& o){
   o << "Using Intel MKL with Eigen.\n";
 #elif defined(WITH_OPENBLAS)
   o << "Using BLAS/LAPACK routines from OpenBLAS with Eigen.\n";
+#elif defined(WITH_LAPACKE)
+  o << "Using external BLAS/LAPACK routines with Eigen.\n";
 #endif
 
   o << "\n";

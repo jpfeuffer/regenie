@@ -66,10 +66,10 @@ option(BUILD_STATIC "Link libgcc/libstdc++ statically (Linux)" OFF)
 # qfc.cpp keeps upstream's file-scope state; qf_mt() is reentrant.
 option(WITH_THREADSAFE_QF "Use the thread-safe qf_mt() in SKAT-O" OFF)
 
-# -ffast-math implies -ffinite-math-only, which lets the compiler assume no NaN
-# reaches the isnan() guards that regenie uses for missing data. Historically
-# always on; keep it that way by default but make it switchable so the effect on
-# p-values can be measured.
+# -ffast-math, minus -ffinite-math-only: regenie relies on isnan()/isNaN()
+# guards (missing data, Firth/ordinal convergence checks) which finite-math lets
+# the compiler fold away (clang warns with -Wnan-infinity-disabled). Switchable
+# so the effect on p-values can be measured.
 option(REGENIE_FAST_MATH "Compile with -ffast-math" ON)
 
 # Historical environment-variable spellings, still honoured.
@@ -136,7 +136,7 @@ target_compile_options(regenie PRIVATE
   $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:
     -Wall -pedantic
     -Wno-unused-local-typedefs -Wno-deprecated-declarations -Wno-long-long
-    $<$<BOOL:${REGENIE_FAST_MATH}>:-ffast-math>>
+    $<$<BOOL:${REGENIE_FAST_MATH}>:-ffast-math -fno-finite-math-only>>
   $<$<CXX_COMPILER_ID:AppleClang,Clang>:-Wno-c11-extensions>)
 
 set_target_properties(regenie PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -198,8 +198,10 @@ endif()
 if(REGENIE_BLAS_BACKEND STREQUAL "mkl")
   target_compile_definitions(regenie PRIVATE WITH_MKL EIGEN_USE_BLAS EIGEN_USE_LAPACKE)
   target_link_libraries(regenie PRIVATE MKL::MKL)
-elseif(REGENIE_BLAS_BACKEND STREQUAL "openblas")
-  target_compile_definitions(regenie PRIVATE WITH_OPENBLAS EIGEN_USE_BLAS EIGEN_USE_LAPACKE)
+elseif(REGENIE_BLAS_BACKEND MATCHES "^(openblas|generic)$")
+  target_compile_definitions(regenie PRIVATE WITH_LAPACKE EIGEN_USE_BLAS EIGEN_USE_LAPACKE
+    $<$<STREQUAL:${REGENIE_BLAS_BACKEND},openblas>:WITH_OPENBLAS>)
+  target_include_directories(regenie PRIVATE ${LAPACKE_INCLUDE_DIR})
   target_link_libraries(regenie PRIVATE ${LAPACKE_LIBRARY} LAPACK::LAPACK BLAS::BLAS)
 endif()
 

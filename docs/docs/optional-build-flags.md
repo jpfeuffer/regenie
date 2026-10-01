@@ -5,46 +5,41 @@ additional backends or features. None are required for a functional
 build — the defaults give a portable binary that depends only on the
 bundled/required libraries.
 
-Pass any flag to CMake with `-D<FLAG>=ON`, e.g.:
+Pass any flag to CMake with `-D<FLAG>=<value>`, e.g.:
 
 ```bash
-cmake -DWITH_OPENBLAS=ON ..
+cmake -DREGENIE_BLAS_BACKEND=generic ..
 ```
 
 ---
 
-### `WITH_MKL` — Intel Math Kernel Library
+### `REGENIE_BLAS_BACKEND` — external BLAS/LAPACK for Eigen
 
-**Default:** OFF
+**Default:** `none` (Eigen's built-in C++ kernels)
 
-Replaces Eigen's built-in linear algebra kernels with Intel's
-[MKL](https://www.intel.com/content/www/us/en/developer/tools/oneapi/onemkl.html)
-BLAS/LAPACK routines by setting `EIGEN_USE_BLAS` and
-`EIGEN_USE_LAPACKE`.
+Any value other than `none` sets `EIGEN_USE_BLAS` and `EIGEN_USE_LAPACKE`,
+so Eigen dispatches dense matrix operations to an external BLAS/LAPACK.
+This can be **2–10× faster** for the large matrix multiplications that
+dominate Step 1 ridge regression and Step 2 model fitting.
 
-Without this flag Eigen performs all dense matrix operations in pure
-C++ template code. With MKL, those calls are dispatched to
-hand-tuned, AVX-512–capable routines that can be **2–10× faster** on
-Intel CPUs for the large matrix multiplications that dominate Step 1
-ridge regression and Step 2 linear/logistic model fitting.
+| Value      | Links                                                              |
+|------------|--------------------------------------------------------------------|
+| `generic`  | The reference-interface `libblas` + `liblapack` + `liblapacke` (`BLA_VENDOR=Generic`), e.g. conda-forge's switchable BLAS metapackages or a distro's alternatives, so the implementation can be swapped at install time. Pass `-DBLA_VENDOR=...` to pick another vendor. |
+| `openblas` | [OpenBLAS](https://www.openblas.net/) specifically (`BLA_VENDOR=OpenBLAS`). |
+| `mkl`      | Intel [MKL](https://www.intel.com/content/www/us/en/developer/tools/oneapi/onemkl.html), via `find_package(MKL CONFIG)`. |
 
-**Requires:** MKL installed and discoverable by CMake's `find_package(MKL)`.
-Cannot be combined with `WITH_OPENBLAS`.
+Setting the `MKLROOT` or `OPENBLAS_ROOT` environment variable selects
+`mkl` or `openblas` when the option is left at `none`.
 
 ---
 
-### `WITH_OPENBLAS` — OpenBLAS
+### `REGENIE_FAST_MATH` — fast floating-point math
 
-**Default:** OFF
+**Default:** ON
 
-Identical effect to `WITH_MKL` (sets `EIGEN_USE_BLAS` and
-`EIGEN_USE_LAPACKE`) but links against
-[OpenBLAS](https://www.openblas.net/), the portable open-source BLAS
-implementation. Suitable for AMD, Arm, or environments where MKL is
-not available.
-
-**Requires:** OpenBLAS installed and discoverable by
-`find_package(OpenBLAS)`. Cannot be combined with `WITH_MKL`.
+Compiles with `-ffast-math -fno-finite-math-only`. Finite-math is kept
+off because regenie relies on NaN checks for missing data and
+convergence tests.
 
 ---
 
