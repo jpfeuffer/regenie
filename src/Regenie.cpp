@@ -1289,7 +1289,7 @@ void read_params_and_check(int& argc, char *argv[], struct param* params, struct
     }
     if(params->mcc_test) {
       // convert mcc thr. from raw to -log10 scale
-      if((params->mcc_thr > 1) && (params->mcc_thr <= 0))
+      if((params->mcc_thr > 1) || (params->mcc_thr <= 0))
         throw "--mcc-thr must be in (0; 1]";
       if(params->mcc_thr < 1) 
         params->mcc_apply_thr = true;
@@ -1302,7 +1302,7 @@ void read_params_and_check(int& argc, char *argv[], struct param* params, struct
     if(params->multiphen) {
       if(!params->strict_mode) throw "--strict mode is required for MultiPhen test";
       /* if(params->split_by_pheno) throw "--no-split mode is required for MultiPhen test"; */
-      if((params->multiphen_thr > 1) && (params->multiphen_thr <= 0)) throw "--multiphen-thr must be in (0; 1]";
+      if((params->multiphen_thr > 1) || (params->multiphen_thr <= 0)) throw "--multiphen-thr must be in (0; 1]";
       params->n_tests_multitrait = 1; // a single test = MultiPhen
       params->split_by_multitrait = false; // no split of output files
     }

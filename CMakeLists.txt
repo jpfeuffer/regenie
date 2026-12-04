@@ -212,4 +212,14 @@ if(HAS_BOOST_IOSTREAM)
 endif()
 
 install(TARGETS regenie RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+include(CTest)
+if(BUILD_TESTING AND UNIX)
+  find_program(REGENIE_BASH_EXECUTABLE bash)
+  if(REGENIE_BASH_EXECUTABLE)
+    add_test(NAME threshold_and_logistic_regressions
+      COMMAND ${REGENIE_BASH_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/test_thresholds_logistic.sh $<TARGET_FILE:regenie>)
+  endif()
+endif()
+
 message(STATUS "REGENIE v${RG_VERSION}")

@@ -161,7 +161,7 @@ bool fit_logistic(const Ref<const ArrayXd>& Y1, const Ref<const MatrixXd>& X1, c
 
   bool small_score_reached = false;
   int niter_cur = 0, niter_search;
-  double dev_old, dev_new=0, diff_dev;
+  double dev_old, dev_new=0, diff_dev=0;
   ArrayXd score, betanew, wvec, zvec;
   MatrixXd XtW, XtWX;
 
@@ -202,12 +202,12 @@ bool fit_logistic(const Ref<const ArrayXd>& Y1, const Ref<const MatrixXd>& X1, c
 
     // stopping criterion
     score = X1.transpose() * mask.select(Y1 - pivec, 0).matrix();
+    diff_dev = abs(dev_new - dev_old)/(0.1 + abs(dev_new));
     if( score.abs().maxCoeff() < numtol ) break; // prefer for score to be below tol
     // check for failed convergence early on
     if(!small_score_reached && (niter_cur < 20) && (score.abs().maxCoeff() < 1)) small_score_reached = true;
     if(small_score_reached && (niter_cur > 20) && (score.abs().maxCoeff() > 5)) return false; // score should get closer to 0 after this many iters
 
-    diff_dev = abs(dev_new - dev_old)/(0.1 + abs(dev_new));
     if(params->debug) cerr << "#" << niter_cur << ": score_max=" << score.abs().maxCoeff() << ";dev_diff=" << setprecision(16) << diff_dev << "; beta.head=" << betanew.head(5).matrix().transpose() << "\n";
 
     betavec = betanew;
